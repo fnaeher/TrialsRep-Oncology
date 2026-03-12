@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+desktop.ini
+
+# Large data files
+Data/CTD_processed.csv
+Data/V_oncology.csv
+
+# Secrets
+.env
+secrets.env

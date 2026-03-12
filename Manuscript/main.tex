@@ -1,0 +1,509 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage[super,sort&compress,comma]{natbib}
+\usepackage{graphicx}
+\usepackage{booktabs}  
+\usepackage{threeparttable}  
+\usepackage{float}  
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage{subcaption}
+\usepackage{caption}
+\usepackage{verbatim}
+\DeclareCaptionLabelSeparator{pipe}{ | }
+\captionsetup{
+  font=small,  
+  labelfont={bf,small},
+  textfont={normal,small},
+  justification=justified,
+  singlelinecheck=false,
+  skip=2pt,
+  labelsep=pipe
+}
+
+\linenumbers
+
+\geometry{margin=2.5cm}
+
+\title{Addressing Algorithmic Bias Through Data Disclosure: Evidence from a Randomized Experiment Among Physicians}
+\author{
+Louis Agha-Mir-Salim\textsuperscript{1},
+Anna Lena Fehlhaber\textsuperscript{2},
+Nicolas Frey\textsuperscript{1},
+Ivar Krumpal\textsuperscript{3}, \and
+Anatol-Fiete Näher\textsuperscript{4}
+}
+
+
+\begin{document}
+\maketitle  
+
+
+{\footnotesize
+\begin{enumerate}
+\item Institute of Medical Informatics, Charité – Universitätsmedizin Berlin, Corporate Member of Freie Universität Berlin and Humboldt-Universität zu Berlin, Berlin, Germany
+\item Department of Neurology with Clinical Neurophysiology, Medizinische Hochschule Hanover, Hanover, Germany  
+\item Department of Sociology, University of Leipzig, Leipzig, Germany  
+\item Digital Global Public Health, Hasso Plattner Institute for Digital Engineering, University of Potsdam, Potsdam, Germany
+\end{enumerate}}
+
+\vspace{2em}
+\textbf{Corresponding author:} \\
+\indent Louis Agha-Mir-Salim \\
+\indent louis.agha-mir-salim@charite.de \\
+\indent Tel: +49 30 450 581 035
+
+{\linespread{1.3}\selectfont
+\begin{abstract}
+Machine learning (ML) based clinical decision support systems (CDSS) are increasingly being developed for acute care, yet clinicians must judge whether algorithmic recommendations are applicable to their patient populations. Bias in medical ML is often attributed to unrepresentative validation data, but empirical evidence is lacking on how transparency about dataset demographics influences clinical adoption decisions — an issue central to emerging AI regulation. We conducted a randomized vignette experiment among 257 physicians evaluating ML-based CDSS for acute coronary syndrome diagnosis, systematically varying the age and gender composition of validation datasets. Physicians rated perceived clinical relevance and indicated whether they would use each system in practice. Demographic mismatches between validation data and physicians’ patient populations substantially reduced intended CDSS use. A 10-percentage-point underrepresentation of patients aged over 65 years decreased intended use by 15 percentage points (95\% confidence interval (CI): -16.8 to -13.8, $P<0.001$), while overrepresentation of female patients showed analogous effects. Responses were asymmetric and dimension-specific: physicians penalized underrepresentation of older patients but not overrepresentation, and overrepresentation of female patients but not underrepresentation, indicating uneven sensitivity to demographic bias across dimensions. Effects were consistent across physician characteristics and increased with mismatch magnitude, suggesting systematic assessment of model applicability. These findings provide first experimental evidence that demographic transparency shapes physician adoption of ML-based CDSS and highlight the need to align transparency requirements with how clinicians interpret demographic disclosures in clinical decision-making.
+\end{abstract}
+
+\pagebreak
+\section{Introduction}
+Clinical decision support systems (CDSS) powered by machine learning (ML) are increasingly proposed to assist physicians in high-stakes diagnostic and therapeutic decisions, particularly in acute care settings\cite{rajkomar_machine_2019, sutton_overview_2020}. Their clinical value, however, depends on whether algorithmic recommendations are applicable to the patient populations in which they are deployed. When ML systems are validated on unrepresentative datasets, performance may vary systematically across demographic groups, raising concerns about safety, equity, and appropriate clinical use\cite{naher_measuring_2024, vokinger_mitigating_2021, celi_sources_2022, futoma_myth_2020, otokiti_gender_2025, guo_bias_2022}.
+
+Evidence from multiple clinical domains shows that ML models trained predominantly on data from majority populations underperform for women, older adults, and racial or ethnic minorities\cite{obermeyer_dissecting_2019, kleinberg_racial_2022, mehrabi_survey_2022}. Yet beyond performance disparities themselves, a less visible challenge lies in clinicians’ ability to recognize when such limitations are likely to apply. Many medical ML studies incompletely report demographic characteristics of validation datasets, limiting clinicians’ capacity to judge whether algorithmic recommendations generalize to their own patient populations\cite{bozkurt_reporting_2020, elmahdy_sex_2023, otokiti_gender_2025, guo_bias_2022}. As a result, physicians may be unable to identify scenarios in which unrepresentative validation data or dataset shift undermine the clinical relevance of ML-based decision support\cite{finlayson_clinician_2021}.
+
+Acute coronary syndrome (ACS) diagnosis exemplifies these challenges. Disease presentation, baseline risk, and diagnostic accuracy vary substantially by age and gender\cite{timmis2023global}, while physicians themselves exhibit systematic diagnostic errors in time-pressured environments\cite{mullainathan2022diagnosing}. ML-based CDSS have therefore been proposed as tools to improve diagnostic performance in ACS, yet their safe deployment requires that clinicians accurately assess whether model validation populations reflect the patients they treat.
+
+In response to concerns about algorithmic bias and generalizability, emerging regulatory frameworks increasingly mandate transparency regarding validation data and subgroup performance. The European Union AI Act, for example, requires high-risk medical AI systems to disclose characteristics of their validation datasets and performance across relevant demographic groups\cite{european_parliament_artificial_2024}. Similar transparency principles are reflected in evolving regulatory guidance across jurisdictions\cite{EMA_FDA2026AI}. Documentation frameworks such as Model Cards, Model Facts labels, and the Coalition for Health AI (CHAI)’s Applied Model Card operationalize these requirements by standardizing the reporting of dataset composition and model performance\cite{mitchell_model_2019, sendak_presenting_2020, noauthor_chai_2025}. However, empirical evidence on whether demographic transparency actually influences physician adoption decisions is absent. Regulatory requirements assume that disclosing validation data demographics will improve clinical decision-making\cite{gilbert_could_2025}, yet no experimental studies have tested this assumption.
+
+Understanding the clinical implications of transparency requires examining how physicians interpret demographic information when evaluating ML-based CDSS. Demographic discrepancies between a model’s validation population and a clinician’s patient panel may serve as heuristic cues for model applicability, signaling uncertainty about generalizability under conditions of limited information\cite{gigerenzer1996reasoning}. At the same time, clinicians’ responses may depend on the direction of demographic mismatch. Underrepresentation of specific groups has become a salient indicator of algorithmic bias and degraded performance\cite{kleinberg_racial_2022, mehrabi_survey_2022, afrose_subpopulation-specific_2022}, whereas substantial overrepresentation may signal optimization for atypical clinical contexts that do not reflect routine practice. Whether physicians weight these signals symmetrically in clinical judgment is unknown.
+
+Here, we investigate how disclosure of validation data demographics influences physician adoption of ML-based CDSS. In a within-subjects survey experiment, physicians evaluated hypothetical ML-based systems for ACS diagnosis while the age and gender composition of validation datasets was randomly varied. We examined whether both the magnitude and direction of demographic mismatch between validation data and physicians’ patient populations affect perceived clinical relevance and stated intentions to use ML-based decision support in practice.
+
+\section{Results}
+\subsection{Sample Characteristics \& Descriptive Evidence}
+A total of 573 visits were recorded on the study introduction page between March and May 2025. Of these, 304 individuals provided informed consent and were enrolled. $N=257$ physicians completed the vignette-based experiment\cite{auspurg2014fac} after excluding respondents who did not confirm holding a medical degree, did not report a specialty, or did not complete at least one vignette (table \ref{tab:table_1}). Participants came from various specialties including emergency medicine (41.6\%), internal medicine (24.5\%), and anesthesiology (18.7\%), with a median of 16 years of clinical experience (IQR 17 years). 92.2\% of the physicians included reached the final page and 79.4\% completed all eight vignettes, with a median response time of 5.5 minutes.
+
+For each vignette $v$ evaluated by physician $i$, demographic mismatches were defined as directional deviations between fictitious validation data composition $s'_{g,iv}$ and each physician's estimated patient population $s_{g,i}$ for demographic groups $g \in \{\text{older}, \text{female}\}$. Overrepresentation ($\Delta^{+1}_{g,iv}$, if $s'_{g,iv} > s_{g,i}$) and underrepresentation ($\Delta^{-1}_{g,iv}$, if $s'_{g,iv} < s_{g,i}$) were measured separately. Demographic mismatches varied within and between demographic categories. As a visual inspection of figure \ref{fig:figure_1} reveals, the range of overrepresentation (1.0\% - 34.0\%) differs from that of underrepresentation in patients aged > 65 years  (1.0\% - 77.0\%). The differences in range between the over- and underrepresentation of female patients are less pronounced (1.0\% - 62.0\% for overrepresentation vs. 1.0\% - 56.0\% for underrepresentation). In cases of underrepresentation, fictitious validation data proportions deviated from physician estimates by an average of 28.9\% (SD 14.9) for patients > 65 years and 8.3\% (SD 6.6) for female patients. Comparable patterns are observed for cases of overrepresentation, with average deviations of 8.3\% (SD 8.5) for patients > 65 years and 8.4\% (SD 6.9) for female patients. For a graphical overview of physician estimates and fictitious validation data distributions, see Appendix \ref{app:vald} and figure \ref{fig:A1}.
+\ \\
+\captionsetup[table]{width=13.3cm}
+\begin{table}[H]
+\centering 
+\caption{\textbf{Participating Physician Sample}}
+\label{tab:table_1}
+\begin{threeparttable}
+\begin{tabular}{p{10cm} r}
+\toprule
+\textbf{Characteristic} & \\
+\midrule
+\addlinespace[7.5pt]
+\textbf{Survey Response}& \textbf{No. (\%)}\\
+\addlinespace[1.5pt]
+\ Completed at least 1 vignette & 257 (100.0) \\
+\ Finished survey (reached last page) & 237 (92.2) \\
+\ Completed all 8 vignettes & 204 (79.4) \\
+\ Complete case (every question answered) & 190 (73.9) \\
+\addlinespace[7.5pt]
+& \textbf{Min. (IQR)}\\
+\addlinespace[1.5pt]
+\ Response time for completing the survey & 5.5 (2) \\
+\addlinespace[7.5pt]
+\midrule
+\addlinespace[7.5pt]
+\textbf{Demographics}\tnote{a} & \textbf{No. (\%)}\\
+\addlinespace[1.5pt]
+\ Female & 95 (37.0) \\
+\ Male & 142 (55.3) \\
+\addlinespace[7.5pt]
+& \textbf{Years (IQR)} \\
+\addlinespace[1.5pt]
+\ Age, median & 45 (14.5) \\
+\addlinespace[7.5pt]
+\midrule
+\addlinespace[7.5pt]
+\textbf{Specialty} & \textbf{No. (\%)}\\
+\addlinespace[1.5pt]
+\ Emergency medicine & 107 (41.6) \\
+\ Internal medicine & 63 (24.5) \\
+\ Anesthesiology & 48 (18.7) \\
+\ Other\tnote{b} & 39 (15.2) \\
+\addlinespace[7.5pt]
+\midrule
+\addlinespace[7.5pt]
+\textbf{Experience} & \textbf{No. (\%)}\\
+\addlinespace[1.5pt]
+\ Experience in emergency medicine & 232 (90.3) \\
+\addlinespace[7.5pt]
+ & \textbf{Years (IQR)}\\
+\addlinespace[1.5pt]
+\ Professional experience, median & 16 (17.0) \\
+\addlinespace[7.5pt]
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft, para]
+\footnotesize
+\item[a] Gender options included: Female, Male, Non-Binary.
+\item[b] Includes specialties with fewer than 10 respondents or respondents who selected `Other.'
+\newline All calculations were conducted with R (version 4.3.3)\cite{r2024}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+Further, CDSS adoption was operationalized through two dependent variables: (1) relevance rated on a continuous 7-point scale (1 =  'Not at all relevant' to 7 = 'Very relevant'), and (2) use intention as a binary outcome (yes/no), subsequently logit-transformed for regression analysis. Figure \ref{fig:figure_2} displays the distribution of relevance ratings and stated use intentions and their relationship to demographic mismatch. Overall, relevance ratings showed a left-skewed distribution concentrated at the upper end of the 7-point scale, with a modal rating of 5 (panel a). Panel b shows that 1,129 vignette responses (59.6\%) indicated willingness to use the systems, compared to 765 (40.4\%) negative responses.
+\ \\
+\captionsetup[figure]{width=11.5cm}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Figure1.png}
+    \caption{\textbf{Demographic Mismatch Distributions}. For both demographic groups, $g$, in the sample, i.e. patients > 65 years, $g=\text{older}$, and female patients, $g=\text{female}$, mismatches were separately calculated for overrepresentation, $\Delta^{+1}_{g}$, and underrepresentation, $\Delta^{-1}_{g}$, by subtracting patient demographic composition estimates $s_{g,i}$ from fictitious validation data shares $s'_{g,iv}$, as given by definition \eqref{eq:measure} in section \ref{sec:methods}. All calculations were conducted with R (version 4.3.3)\cite{r2024}.}
+    \label{fig:figure_1}
+\end{figure}
+
+First descriptive evidence of dose-response patterns reveals asymmetries by demographic dimension. For patients > 65 years (panels c and d), underrepresentation (darker red) showed variation in relevance ratings across mismatch magnitudes, with values ranging from 4.0 at the highest mismatch levels (> 20.0\%) to 4.7 at moderate mismatches (1.0\% to 5.0\%) (panel c). Usage probability showed a non-monotonic pattern (panel d): starting at 55.4\% (zero mismatch), increasing to 73.6\% (1.0\% to 5.0\% mismatch), remaining at 63.3\% to 66.4\% for moderate mismatches (6.0\% to 20.0\%), before declining to 56.6\% at the highest underrepresentation levels (> 20.0\%). Overrepresentation (lighter red) showed variation in relevance ratings ranging from 4.2 at zero mismatch to 4.5 at 6.0\% to 10.0\% mismatch, with lower values of 3.2 to 3.7 at higher mismatch levels (> 10.0\%), while usage probability increased to 84.6\% at 6.0\% to 10.0\% mismatch followed by declines to 0.0\% for mismatches exceeding 15.0\%. For female patients (panels e and f), overrepresentation (lighter blue) showed relevance ratings ranging from 4.20 to 4.24 at low mismatch levels (0.0\% to 11.0\% mismatch) to 3.4 at 16.0\% to 20.0\% mismatch, with usage probability declining from 59.3\% to 66.1\% at low mismatches to 47.3\% at 16.0\% to 20.0\% mismatch. Underrepresentation (darker blue) showed relevance ratings ranging from 3.6 to 4.4 and usage probability ranging from 41.7\% to 64.2\% across mismatch levels.
+\ \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Figure2.png}
+    \caption{\textbf{CDSS Adoption Distributions.} \textbf{a}, Counts per chosen relevance rating category. \textbf{b}, Counts per stated use intention. \textbf{c - f}, Relevance ratings (\textbf{c}, \textbf{e}) and use intentions (\textbf{d}, \textbf{f}) averaged per binned demographic mismatches, $\Delta^{d}_{g}$, of patients > 65 years, $g=older$, (\textbf{c}, \textbf{d}) and female patients, $g=female$, (\textbf{e}, \textbf{f}), separated by overrepresentation, $d=+1$, and underrepresentation, $d=-1$. Circle sizes shown in \textbf{c} - \textbf{f} are calculated relative to the cases numbers per bin. All calculations were conducted with R (version 4.3.3)\cite{r2024}. CDSS, Clinical Decision Support System.}
+    \label{fig:figure_2}
+\end{figure}
+
+\subsection{Effects of Demographic Mismatch on CDSS Adoption}
+To quantify the impact of demographic mismatch on physicians' CDSS adoption, we estimated fixed-effects (FE) regressions with relevance ratings and use intention as dependent variables. Physician FE controlled for all vignette-invariant individual characteristics, while vignette FE absorbed variation due to ML model types, dataset sizes, and presentation order – see also equation \eqref{eq:m1} in section \ref{sec:methods}. Table \ref{tab:table_2} presents the results, demonstrating that each percentage point of underrepresentation of patients aged > 65 years reduces perceived relevance by 0.06 points on the 7-point Likert scale (95\% CI: $-0.06$ to $-0.05$, $P<0.001$) and decreases the probability of intended use by 1.53\% (average marginal effects (AME): $-1.53$, 95\% CI: $-1.68$ to $-1.38$, $P<0.001$). Addressing the asymmetric treatment distribution for patients > 65 years $\Delta^{d}_{older}$ in the main sample, equation \eqref{eq:m1} was reestimated with samples restricted to physicians with estimates $s_{g,i} \leq 30\%$ and $s_{g,i} \leq 33\%$, creating more balanced mismatch exposures (appendix \ref{app:res_est} and figure \ref{fig:A3}). We focused on use intention as the primary behavioral outcome given its direct policy relevance for CDSS implementation. Effects of elderly underrepresentation ($s_{g,i} \leq 30\%$: $-0.75\%$, $P < 0.1$; $s_{g,i} \leq 33\%$: $-0.90\%$, $P < 0.05$) and female overrepresentation ($s_{g,i} \leq 30\%$: $-0.75\%$, $P < 0.1$; $s_{g,i} \leq 33\%$: $-0.86\%$, $P < 0.05$) remained significant in both restricted samples (table \ref{tab:res_mod}), confirming that observed patterns reflect systematic mismatch assessment rather than contrast effects. Effect sizes were attenuated but directionally consistent with results shown in table \ref{tab:table_2}.
+\ \\
+\captionsetup[table]{width=7.45cm}
+\begin{table}[H]
+\centering
+\caption{\textbf{Effects of Demographic Mismatch on CDSS Adoption.}}
+\label{tab:table_2}
+\begin{threeparttable}
+\begin{tabular}{lcc}
+\toprule
+ & Relevance & Use Intention\\
+\midrule
+$\Delta^{+1}_{\text{older}}$  & 0.01  & 0.30         \\
+                & (0.006)       & (0.676)       \\
+                &               &               \\
+$\Delta^{-1}_{\text{older}}$ & $-0.06$***   & $-1.53$***      \\
+                & (0.003)       & (0.078)       \\
+                &               &               \\
+$\Delta^{+1}_{\text{female}}$  & $-0.02$*** & $-0.75$***\\
+                & (0.001)       & (0.163)       \\
+                &               &               \\
+$\Delta^{-1}_{\text{female}}$  & 0.00  & 0.02         \\
+                & (0.006)       & (0.161)       \\
+\midrule
+Observations & 1,932 & 1,894\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft, para]
+\footnotesize
+Vignette and physician fixed effects (FE) regressions of CDSS adoption on demographic mismatch, $\Delta^d_g$, as according to equation \eqref{eq:m1} in section \ref{sec:methods}. Raw coefficients, $\beta^d_g$, are shown for ordinary least squares linear estimates of relevance ratings and average marginal effects are shown for maximum likelihood logit estimates of stated use intentions. Fernández-Val and Weidner bias corrections were applied to raw estimates of stated use intentions, accounting for incidental parameters arising from FE logit models. HC1-type robust standard errors in parentheses. All estimations were conducted with R (version 4.3.3)\cite{r2024}.  $^{*}$ p $<$ 0.1, $^{**}$ p $<$ 0.05, $^{***}$ p $<$ 0.01. CDSS, clinical decision support system.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+To test for threshold effects and examine how physician responses scale with mismatch magnitude and direction, we estimated dose-response relationships across binned mismatch ranges. Figure \ref{fig:figure_3} presents these findings, showing how demographic mismatch affects relevance ratings and usage intention. For underrepresentation of patients > 65 years, $\Delta^{-1}_{\text{older}}$, effects on perceived relevance became increasingly negative at higher mismatch levels, with significant effects emerging at 11.0\% to 15.0\% mismatch ($-0.52$, 95\% CI $-1.00$ to $-0.04$, $P<0.05$) and reaching the largest magnitude at mismatches exceeding 20.0\% ($-1.46$, 95\% CI $-1.96$ to $-0.96$, $P<0.001$). Use intention displayed a similar pattern, with underrepresentation exceeding 20.0\% associated with reductions of $-24.77$\% (95\% CI $-30.16$ to $-19.38$, $P<0.001$).
+\ \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Figure3.png}
+    \caption{\textbf{Treatment Dose-Response-Relationships.} \textbf{a-h}, Binned effects across ranges of demographic mismatch $\Delta^{d}_{g}$. Effects are obtained from reestimating vignette and physician FE specification \eqref{eq:m1} in section \ref{sec:methods} separately for relevance ratings (\textbf{a}, \textbf{c}, \textbf{e}, \textbf{g}) and stated use intentions (\textbf{b}, \textbf{d}, \textbf{f}, \textbf{h}), overrepresentation, $d=+1$, (\textbf{a}, \textbf{b}, \textbf{e}, \textbf{f}), and underrepresentation (\textbf{c}, \textbf{d}, \textbf{g}, \textbf{h}), $d=-1$, and patients aged > 65, years, $g=older$, (\textbf{a-d}), and female patients, $g=female$, (\textbf{e-h}). Raw coefficients $\lambda^{d,b}_{g}$ are shown for ordinary least squares linear estimates of relevance ratings and average marginal effects are shown for maximum likelihood logit estimates of stated use intentions. Linear predictions indicated by black solid lines are based on average effect estimates as given by \eqref{eq:m1} in section \ref{sec:methods}. Fernández-Val and Weidner bias corrections were applied to raw estimates of stated use intentions, accounting for incidental parameters arising from FE logit models. HC1-type robust SE in parentheses.  All estimations were conducted with R (version 4.3.3)\cite{r2024}.  $^{*}$ p $<$ 0.1, $^{**}$ p $<$ 0.05, $^{***}$ p $<$ 0.01.}
+    \label{fig:figure_3}
+\end{figure}
+
+In contrast, overrepresentation of patients > 65 years, $\Delta^{+1}_{\text{older}}$, showed no systematic effects across mismatch ranges ($P>0.05$ for both outcomes). Female patient representation demonstrated opposite patterns. Overrepresentation, $\Delta^{+1}_{\text{female}}$, was associated with significant negative effects on relevance beginning at 11.0\% to 15.0\% mismatch ($-0.22$, 95\% CI $-0.41$ to $-0.03$, $P<0.05$) and persisting at mismatches exceeding 20\% ($-0.47$, 95\% CI $-0.04$ to $-0.90$, $P<0.05$), with corresponding reductions in use intention at 11.0\% to 15.0\% ($-10.30$ percentage points, 95\% CI $-5.81$ to $-14.79$, $P<0.001$) and at mismatches exceeding 20\% ($-10.9$, 95\% CI $-0.36$ to $-21.44$, $P<0.05$). Female underrepresentation, $\Delta^{-1}_{\text{female}}$, however, showed no significant effects across mismatch ranges (both $P>0.05$). As can be seen in figure \ref{fig:figure_3} , none of the observed effects scaled linearly across the range of demographic mismatches.
+
+We conducted Wald $\chi^2$ and likelihood ratio tests (table \ref{tab:hypothesis_tests}) to formally assess these patterns. Joint tests 
+examined whether demographic mismatch affects CDSS adoption (\textit{H1}), equality 
+tests assessed whether corresponding effects differ by direction of mismatch (\textit{H2}), and likelihood ratio tests compared our continuous mismatch specification (see also equation \eqref{eq:m1} in section \ref{sec:methods})) against a model with binary direction indicators (see also equation \eqref{eq:m2} in section \ref{sec:methods})) to test whether magnitude matters beyond direction alone (\textit{H3}).
+\ \\
+\captionsetup[table]{width=13.65cm}
+\begin{table}[H]
+\centering
+\caption{\label{tab:hypothesis_tests}\textbf{Formal Hypothesis Tests}}
+\centering
+\begin{threeparttable}
+\begin{tabular}[t]{lp{2cm}cc}
+\toprule
+ & & Relevance & Use Intention\\
+\midrule
+\multicolumn{4}{l}{\textbf{Does demographic mismatch matter?}} \\
+\addlinespace[.25em]
+\quad $H1_{\text{older}}$: $\beta^{+1}_{\text{older}} = \beta^{-1}_{\text{older}} = 0$ & & 710.99$^{***}$ (2) & 129.64$^{***}$ (2)\\
+\addlinespace[.15em]
+\quad $H1_{\text{female}}$: $\beta^{+1}_{\text{female}} = \beta^{-1}_{\text{female}} = 0$ & & 764.46$^{***}$ (2) & 16.17$^{***}$ (2)\\
+&&&\\
+\multicolumn{4}{l}{\textbf{Does direction of mismatch matter?}} \\ 
+\addlinespace[.25em]
+\quad $H2_{\text{older}}$: $\beta^{+1}_{\text{older}} = \beta^{-1}_{\text{older}}$ & & 139.29$^{***}$ (1) & 4.19$^{**}$ (1)\\
+\addlinespace[.15em]
+\quad $H2_{\text{female}}$: $\beta^{+1}_{\text{female}} = \beta^{-1}_{\text{female}}$ & & 10.48$^{***}$ (1) & 10.08$^{***}$ (1)\\
+&&&\\
+\multicolumn{4}{l}{\textbf{Does magnitude of mismatch matter?}} \\
+\addlinespace[.25em]
+\quad $H3_{\text{older}}$: eqn. \eqref{eq:m1} vs. eqn. \eqref{eq:m2} & & 414.52$^{***}$ (2) & 236.78$^{***}$ (2)\\
+\addlinespace[.15em]
+\quad $H3_{\text{female}}$: eqn. \eqref{eq:m1} vs. eqn. \eqref{eq:m2} & & 20.83$^{***}$ (2) & 15.57$^{***}$ (2)\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft, para]
+\footnotesize
+$\chi^2$ (df) - values of Wald joint significance tests for the Null-hypotheses of coefficients for overrepresentation, $\beta^{+1}_{g}$,  and underrepresentation, $\beta^{-1}_{g}$, equaling zero (\textit{H1}), for over- and underrepresentation having the same effects $\beta^{+1}_{g}$ and $\beta^{-1}_{g}$ on CDSS adoption (\textit{H2}) and likelihood ratio tests comparing estimations of equation \eqref{eq:m1} in section \ref{sec:methods} accounting for demographic mismatch and direction against estimations of equation \eqref{eq:m2} in section \ref{sec:methods} accounting for mismatch direction, only (\textit{H3}). All tests use HC1-type robust SE. All estimations were conducted with R (version 4.3.3)\cite{r2024}.  $^*$ p < 0.1, $^{**}$ p < 0.05, $^{***}$ p < 0.01.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+All three hypotheses are supported. Demographic mismatch significantly 
+affects both relevance ratings and use intention for patients aged > 65 years ($H1_{\text{older}}$: relevance $\chi^2 = 710.99$, $P < 0.001$; use intention $\chi^2 = 129.64$, $P < 0.001$) and female patients ($H1_{\text{female}}$: relevance $\chi^2 = 764.46$, $P < 0.001$; use intention $\chi^2 = 16.17$, $P < 0.001$). Effects are asymmetric by direction of mismatch: for patients > 65 years, over- and underrepresentation have significantly different effects ($H2_{\text{older}}$: relevance $\chi^2 = 139.29$, $P < 0.001$; use intention $\chi^2 = 4.19$, $P < 0.05$), with only underrepresentation of patients > 65 years reducing evaluations. Similarly, for female patients, effects differ by direction ($H2_{\text{female}}$: relevance $\chi^2 = 10.48$, $P < 0.05$; use intention $\chi^2 = 10.08$, $P < 0.05$), with only overrepresentation of female patients reducing evaluations. Finally, continuous mismatch magnitude significantly improves model fit beyond binary direction indicators ($H3_{\text{older}}$: relevance $\chi^2 = 414.52$, $P < 0.001$; use intention $\chi^2 = 236.78$, $P < 0.001$; $H3_{\text{female}}$: relevance $\chi^2 = 20.83$, $P < 0.001$; use intention $\chi^2 = 15.57$, $P < 0.001$), confirming that physicians respond to the degree of mismatch, not merely its presence. To test whether the direction of demographic mismatch influences physician evaluations independently of mismatch magnitude, we performed a binary estimation of demographic mismatch as described in appendix \ref{app:bin_est}.
+
+These asymmetric directional effects — penalizing underrepresentation 
+but not overrepresentation of patients > 65 years, and overrepresentation but not underrepresentation of female patients — raise the question of whether individual physicians apply consistent decision rules across demographic dimensions. If physicians evaluate model generalizability coherently, those who penalize underrepresentation of patients > 65 years should also penalize overrepresentation of female patients. To test this, we examined correlations between individual-level treatment effects of $\Delta^{-1}_{\text{older}}$ and $\Delta^{+1}_{\text{female}}$, estimated from equation \eqref{eq:m1} in section \ref{sec:methods}.
+\ \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Figure4.png}
+    \caption{\textbf{Within-Physician Consistency of Demographic Mismatch Evaluations.} \textbf{a, b}, Pearson correlations of physician-level raw effects of underrepresentation of patients > 65 years, $\Delta^{-1}_{\text{older}}$, and overrepresentation of female patients, $\Delta^{+1}_{\text{female}}$, on relevance ratings (\textbf{a}) and stated use intentions (\textbf{b}). Effects were estimated as given by equation \eqref{eq:model_st2} in appendix \ref{app:heterogen}. Each dot shown represents one physician. Solid lines represent average predictions from linear OLS-regressions of physician-level coefficients, with grey areas indicating 95\%-CI. All estimations were conducted with R (version 4.3.3)\cite{r2024}.}
+    \label{fig:figure_4}
+\end{figure}
+
+As can be inferred from figure \ref{fig:figure_4}a, results indicate statistically significant positive correlations. For relevance ratings, physicians who rated CDSS relevance more negatively when female patients were overrepresented also tended to rate systems more negatively when patients > 65 years were underrepresented ($r = 0.22$, 95\% CI $0.10$ to $0.33$, $P < 0.001$). A similar pattern emerged for use intention ($r = 0.22$, 95\% CI $0.11$ to $0.33$, $P < 0.001$, figure \ref{fig:figure_4}b). The observed correlations, while statistically significant, explain only 4.7\% and 5.0\% of variance respectively, indicating substantial heterogeneity in how individual physicians weight different demographic mismatch magnitudes. Systematic analysis of this heterogeneity revealed that treatment effects remained stable across physician characteristics including gender, age, and professional experience, with the key exception that physicians treating higher proportions of female patients showed weaker responses to female overrepresentation in relevance ratings, though not in usage intention. See also appendix \ref{app:heterogen} and figure \ref{fig:A4} for details of the heterogeneity analysis.
+
+\section{Discussion}
+This study provides first empirical evidence that transparency about validation data composition influences physician adoption of ML-based CDSS. Remarkably, the observed effect sizes are large enough to meaningfully alter clinical CDSS adoption decisions. The surveyed physicians systematically downgraded both perceived relevance and intended use of systems validated on populations mismatched to their clinical practice: each percentage-point underrepresentation of elderly patients decreased intended CDSS use by 1.53\%, leading to reductions of up to 24.77\% for mismatches exceeding 20.0\%. Such effects are large enough to affect real-world CDSS adoption and suggest that demographic transparency of validation data influences clinical decision-making, consistent with evidence that vignette-based responses reflect actual physician behavior \cite{peabody_comparison_2000,evans_vignette_2015}.
+
+Physician responses revealed asymmetries in how both the direction and magnitude of demographic mismatch shaped adoption decisions, differing across demographic dimensions. Underrepresentation of patients > 65 years consistently reduced CDSS adoption, whereas overrepresentation did not, aligning with documented concerns about age-related bias in ML development\cite{chu_age-related_2023,chu_strategies_2024,obermeyer_dissecting_2019,hasanzadeh_bias_2025,wiens_no_2019}. Conversely, overrepresentation of female patients, but not underrepresentation, reduced adoption, suggesting a potential blind spot for gender-related biases in clinical ML\cite{timmis2023global}. Effects emerged primarily at mismatches exceeding 10 to 15 percentage points and scaled non-linearly, indicating that physicians assess demographic mismatch magnitude rather than applying simple binary heuristics. For CDSS use intention, these patterns remained robust in samples restricted to eliminate potential contrast effects from asymmetric treatment distributions, confirming that observed effects reflect systematic assessment of model applicability rather than experimental artifacts. Yet these directional asymmetries suggest that awareness of algorithmic bias remains unevenly distributed across demographic dimensions, highlighting the need for explicit education on which forms of underrepresentation compromise model performance and equity\cite{gordon_scoping_2024}.
+
+Treatment effects were generally stable across physician characteristics, consistent with a rational evaluation of generalizability. Physicians' responses were influenced by the composition of their own patient populations, with those treating higher proportions of female patients showing weaker responses to female overrepresentation, while responses to elderly underrepresentation remained robust across subgroups. Further, within-physician correlations across mismatch dimensions were positive but modest, indicating that while physicians apply coherent decision rules across age and gender, substantial heterogeneity exists in individual weighting of demographic information. These patterns suggest context-sensitive assessment of model applicability rather than uniform distrust of ML.\cite{yao_trust_2025}.
+
+Our findings also highlight practical challenges for implementing demographic transparency in clinical ML. First, age and gender alone are insufficient; additional dimensions such as race, ethnicity, and socioeconomic status may be relevant, though overloading physicians with information could reduce clarity. Second, reporting demographic proportions does not capture model performance across subgroups or intersectional vulnerabilities\cite{yang_limits_2024}. Clinician-facing model cards may help present demographic information alongside disaggregated performance metrics\cite{sendak_presenting_2020,noauthor_chai_2025,gilbert_could_2025}, but must be complemented by empirical research on how transparency influences ML-assisted decisions. Third, transparency presupposes ML literacy. Just as physicians rely on pharmacology training to interpret drug formularies, understanding model limitations and biases requires similar foundational knowledge\cite{yao_trust_2025,gilbert_could_2025,sendak_presenting_2020}. Without this foundation, transparent documentation risks misinterpretation or underutilization. Demographic transparency can only fulfil its clinical purpose if paired with actionable reporting standards. This principle also supports ongoing regulatory convergence on ML transparency, including the EU AI Act\cite{european_parliament_artificial_2024,EMA_FDA2026AI}.
+
+Regulatory frameworks assume that demographic transparency improves clinical decision-making, yet our findings reveal that disclosure effects are neither uniform nor always aligned with clinical validity. Physicians penalized elderly underrepresentation but not female underrepresentation, despite extensive evidence of gender disparities in ACS diagnosis. Nevertheless, transparency remains essential. Frameworks such as STANDING Together emphasize that disclosure facilitates better use of current datasets while guiding improvements in future ones\cite{alderman_tackling_2025}, and demographic information enables accountability and informed use even when interpretation is imperfect. Importantly, such transparency about limitations cannot substitute for validation on representative datasets. Responsibility for equitable model development remains with developers, who must ensure that models are trained and evaluated on diverse populations with rigorous equitability assessment\cite{hasanzadeh_bias_2025,alderman_tackling_2025,chen_algorithmic_2023,naher_measuring_2024}. Critically, transparency should not be framed as a barrier to adoption. Physicians appropriately reduced use when model-patient fit was poor, reflecting clinical judgment rather than risk aversion. This suggests that ML systems should communicate reduced reliability when patient characteristics deviate from validation data and provide transparent feedback mechanisms\cite{mathias_safe_2025}, explicitly framing demographic representativeness alongside interpretability, liability, and workflow integration as quantifiable and modifiable factors influencing adoption\cite{agha-mir-salim_technological_2025}. Equitable ML therefore depends on representative validation, fairness evaluation, and physician ML literacy\cite{car_digital_2025}.
+
+This study has important limitations. Our German physician sample requires validation in other healthcare systems with different patient demographics, regulatory frameworks, and ML adoption patterns, though as a major EU member state, these findings are directly relevant for EU AI Act implementation. We focused on age and gender because these dimensions are clinically critical for ACS diagnosis, while Germany's limited ethnic diversity would have precluded sufficient statistical power for physician estimates of racial or ethnic groups. While vignette experiments measure stated intentions, they provide well-established validity for studying physician decisions\cite{peabody_comparison_2000,evans_vignette_2015} and avoid the ethical concerns of manipulating transparency in real settings. Real-world adoption involves additional factors such as workflow integration, organizational policies, liability - which are not captured here. Future research should examine actual usage patterns across diverse populations, healthcare systems, and demographic dimensions where ethically and legally permissible\cite{finlayson_clinician_2021,futoma_myth_2020}.
+
+In conclusion, transparency about validation data composition substantively influences physician adoption of CDSS and creates accountability for representative ML development. Physicians use demographic information to assess model generalizability, yet asymmetric sensitivity, i.e. penalizing elderly underrepresentation but not female underrepresentation, reveals gaps in recognizing when algorithmic predictions may be unreliable. Achieving equitable clinical ML requires representative datasets, rigorous subgroup evaluation, and physicians trained to interpret demographic disclosures and appropriately scrutinize algorithmic recommendations for their patient populations.
+
+\section{Methods} 
+\label{sec:methods}
+\subsection{Study Set Up} 
+\noindent Our hypotheses were tested by implementing an experimental survey via the SoSciSurvey online platform (SoSci Survey GmbH, Munich, Germany). The survey was conducted between March and May 2025 among physicians working at German hospitals. German-speaking physicians of all seniority levels holding a medical degree were eligible to participate. Participating physicians were recruited from academic hospitals as well as secondary and tertiary care hospitals. One person from each hospital was responsible for coordinating recruitment and sending email invitations and reminders to their colleagues every two weeks. Mailing lists from the German Society for Interdisciplinary Emergency and Acute Medicine (DGINA) were also used to recruit additional participants. The target sample size was 250 participants, based on power calculations assuming moderate effect sizes and a repeated measures experimental design. All participants provided informed consent prior to participation. The survey was conducted anonymously, and no identifying personal or institutional data were collected. The study received ethical approval from the institutional review board of the University of Potsdam (92/2024).
+
+After providing informed consent, participants first completed a series of demographic and professional background questions, including verification of a medical degree, years of clinical experience, clinical specialty, experience in emergency medicine (yes/no), and a brief medical knowledge question. Participants were then asked to estimate the gender (female, male, non-binary) and age (< 18, 18 to 34, 35 to 64, > 65 years) distributions of their patient populations. For each estimate, participants entered percentages summing to 100.0\% and were asked to confirm their responses before proceeding. In the second half of the survey, participants provided additional demographic information, including their own gender and age, and answered questions assessing their general attitudes towards ML. Pilot interviews and pretests were conducted before survey dissemination. The survey was administered in German; a link to the English version is available in Appendix \ref{app:A2}.
+
+\subsection{Experimental Treatment, Outcomes and Estimation Strategy}
+\noindent Our research question—whether transparency about validation data demographics influences physician adoption decisions—requires experimental manipulation that cannot be implemented in real clinical settings without creating inequitable access to decision support information across patients. Factorial vignette experiments offer a validated alternative for studying physician decision-making, with systematic evidence demonstrating strong correspondence between vignette responses and actual clinical practice\cite{peabody_comparison_2000,evans_vignette_2015}. Following an introduction to the study context of ML-based CDSS, participants evaluated eight vignettes describing hypothetical CDSS for ACS prediction. Each vignette $v$ was displayed on a separate page and identified by a consecutive system number. Information on key CDSS characteristics were varied between unique vignettes, including validation data age and gender distributions, dataset size, and ML model type, while keeping the outcome (probability of ACS) constant across vignettes. Model types and dataset characteristics were hypothetical but reflected commonly used model architectures to introduce realistic variation in the vignettes presented. Representing varying levels of representativeness, fictitious validation data age and gender compositions of patients could both deviate by a maximum of $12$ percentage points above or below the respective German population means, in increments of 1.0\%. German general population demographics were chosen as a reference to avoid the selection bias inherent in disease-specific sampling. These demographics approximate the undifferentiated patient population that ML-based ACS screening tools encounter at first clinical contact. Validating against disease-specific cohorts masks underperformance on atypical presentations where clinical judgment fails most frequently \cite{pope2000missed}, while validation on representative populations ensures algorithmic fairness and prevents systematic errors observed in biased healthcare algorithms \cite{obermeyer_dissecting_2019}. Accordingly, fictitious proportions of female and older (> 65 years of age) patients, $s'_{g},\ g =\{\text{older}, \text{female}\}$, were randomly drawn from the resulting total set of ($25 \cdot 25 = 625$) permutations. Please also compare the vignette example provided in Appendix \ref{app:A2} and figure \ref{fig:A2}. Against this baseline, we examined whether physicians $i$ appropriately recognize when validation data diverges from their clinical reality, operationalizing demographic mismatch as
+\ \\
+\begin{equation}
+\Delta^{d}_{g,iv} \equiv \max(d \cdot (s'_{g,iv} - s_{g,i}), 0),
+\label{eq:measure}
+\end{equation} 
+\ \\
+\noindent where $(d, g) \in \mathcal{D} = \{+1, -1\} \times \{\text{older}, \text{female}\}$. Denoting physician estimates of patient demographic distributions by $s_{g,i}$, we set $d = +1$ for overrepresentation ($s'_{g,iv} > s_{g,i}$) and $d = -1$  for underrepresentation ($s'_{g,iv} < s_{g,i}$). By definition \eqref{eq:measure}, the demographic mismatch treatment acts as representation measure enabling us to estimate the effects of patient over- and underrepresentation and evaluate asymmetric weights in physician judgements of ML predictions.
+
+The willingness to adopt CDSS for diagnosing ACS was measured using two outcomes. After being presented with a vignette containing demographic information on the validation data, the surveyed physicians were first asked to rate the relevance of the ML system in question for use with their own patients. Ratings could be given on a continuous scale from 1 (`Not at all relevant') to 7 (`Very relevant'). Participants were then asked whether they would actually use the described system with their patients. They could answer this question with `yes' or `no'. Accordingly, our dependent variable $y_{iv}$ takes the form of a continuous seven-point relevance rating for the first outcome, and the logit-transformed probability of use intention $y_{iv} = {logit}(P(k = 1))$, with $k = 1$ indicating intention to use, for the second outcome.
+
+An important caveat for the representation measures in equation \eqref{eq:measure} is that patient distribution estimates cannot be considered fully exogenous, which implies that treatment assignment $\Delta^{d}_{g,iv}$ may be non-random. Therefore, the specification of our empirical model considers that differences between patient distribution estimates are also due to differences in unobserved traits between participating physicians. We eliminate all non-random elements in treatment assignment by estimating the parameters of interest $\beta^d_{g}$ in the following fixed effects specification: 
+\ \\
+\begin{equation}
+y_{iv} =  \sum_{(d,g) \in \mathcal{D}} \beta^d_{g} \Delta^d_{g,iv} + \alpha_i + \zeta_v + \varepsilon_{iv}, \label{eq:m1}
+\end{equation}
+\ \\
+\noindent  with an error $\varepsilon_{iv}$. Accordingly, causal identification of $\beta^d_g$ requires the conditional exogeneity assumption $E[\varepsilon_{iv} | \Delta^d_{g,iv}, \alpha_i, \zeta_v] = 0$. Physicians provide population estimates $s_{g,i}$ before vignette exposure, eliminating potential framing effects from treatment assignment. Physician fixed effects $\alpha_i$ absorb all vignette-invariant physician characteristics, while vignette fixed effects $\zeta_v$ control for ordering effects and account for variation across fictitious ML model types and validation dataset sizes. Given the randomized assignment of $s'_{g,iv}$ and the absence of plausible physician-vignette-specific confounders beyond random measurement error, we consider this assumption satisfied. See also ref. \citenum{imbens2015causal} for a generic framework of the applied approach. To examine dose-response relationships, we reestimated equation \eqref{eq:m1} by replacing $\beta^d_{g} \Delta^d_{g,iv}$ with $\sum_{b=1}^{6} \lambda^{d,b}_{g} \cdot \mathbf{1}[\Delta^d_{g,iv} \in \text{Bin}_b]$, where $\mathbf{1}[\cdot]$ is an indicator function taking the value 1 if $\Delta^d_{g,iv}$ falls within bin $b$ and 0 otherwise. Bins were determined based on the ranges of $\Delta^d_{g,iv}$.
+
+Using Wald $\chi^2$ tests and likelihood ratio tests, we assessed whether demographic mismatch affects CDSS Adoption per se, whether the effects observed given equation \eqref{eq:m1} differ by direction, and whether mismatch magnitude matters beyond mere presence of directional effects. For the latter, we additionally estimated specifications with binary measures of mismatch direction only:
+\ \\
+\begin{equation}
+y_{iv} = \sum_{(d,g) \in \mathcal{D}} \theta^d_g \cdot \mathbf{1}(\Delta^d_{g,iv} > 0) + \alpha_i + \zeta_v + \varrho_{iv},
+\label{eq:m2}
+\end{equation}
+\ \\
+\noindent where $\Gamma^{d}_{g,iv} \equiv \mathbf{1}(\Delta^d_{g,iv} > 0)$ is a binary measure equal to unity if physician $i$ evaluating vignette $v$ experiences a mismatch in direction $d$ for demographic group $g$, and 0 otherwise. $\theta^d_g$ depicts the parameters of interest. This specification tests whether the presence of demographic mismatch affects CDSS adoption, without accounting for mismatch magnitude. After estimating \eqref{eq:m2}, equations \eqref{eq:m1} and \eqref{eq:m2} were compared with likelihood ratio tests in order to formally assess whether continuous mismatch magnitude significantly improves model fit beyond binary direction indicators. All models were estimated either with ordinary least squares (linear models) or maximum likelihood estimates (logit models, i.e., cases where $y_{iv} = {logit}(P(K = 1))$) using R (version 4.3.3) \cite{r2024}. Potential biases due to incidental parameters inherent in fixed effects logit models were addressed through the  Fernández-Val and Weidner bias correction as offered by R's alpaca library\cite{fernandez2016individual, stammann2017fast}. Statistical significance was defined as a two-sided P-value $< 0.05$. 
+
+\newpage
+\subsection*{Acknowledgments}
+We thank all individuals who assisted with pre-testing the survey, the clinicians who piloted the study, and all participants who completed the survey. We are grateful to the champions at participating hospitals who coordinated recruitment and distributed invitations and reminders. We also thank the German Society for Interdisciplinary Emergency and Acute Medicine (DGINA) for facilitating dissemination through their mailing list. We would also like to acknowledge Marcella Alsan for granting us permission to reuse key aspects of the survey instrument that was initially developed in ref. \citenum{alsan_representation_2022}.
+
+\subsection*{Data availability}
+All data supporting the findings of this study are available within the paper and its Supplementary Information..
+
+\subsection*{Contributions}
+LAMS and AFN conceptualized the study and designed the survey. LAMS distributed the survey, supported by AFN. Data analysis was conducted by LAMS and AFN, supported by ALF. LAMS wrote the manuscript, supported by AFN and ALF. NF and IK critically reviewed and provided feedback. All authors approved the final version of the manuscript.
+
+\subsection*{Competing interests}
+The authors declare no competing interests. 
+
+\subsection*{Funding}
+This project received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors. 
+
+\newpage
+\bibliographystyle{naturemag}
+\bibliography{radar.bib}
+
+\newpage
+\appendix
+\section*{Appendix}
+\renewcommand{\thesubsection}{A.\arabic{subsection}}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{A\arabic{table}}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+\setcounter{equation}{0} 
+
+\subsection{Physician Estimates \& Fictitious Validation Data Distributions}
+\label{app:vald}
+Figure \ref{fig:A1} documents physicians' patient demographic distribution estimates and the distributions of fictitious validation data demographics randomly varied across all vignettes. Both demographic categories exhibit substantial variation in their distributions: For patients > 65 years, estimated patient shares (upper left panel) ranged from 0\% to 95\% with a mean of 50.55\% (SD 7.63), while validation data shares (upper right panel) ranged from 10\% to 34\%, with a mean of 21.90\% (SD 7.19). For female patients, estimated patient shares (lower left panel) ranged from 0\% to 90\% with a mean of 49.39\% (SD 14.55) and fictitious validation data distributions (lower right panel) ranged from 39\% to 63\% with a mean of 50.97\% (SD 7.18).
+\ \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{FigureA1.png}
+    \caption{\textbf{Demographic Mismatch Base Compositions.} \textbf{a - d}, Distributions of physicians' estimated patient population shares, $s_{g,i}$, (\textbf{a, c}) and distributions of fictitious validation data shares as presented in vignettes $v$, $s'_{g,iv}$, (\textbf{b, d}) for patients > 65 years, $g=older$, (\textbf{a, b}) and female patients, $g= female$, (\textbf{c, d}). All calculations were conducted with R (version 4.3.3)\cite{r2024}.}
+    \label{fig:A1}
+\end{figure}
+
+Comparing these distributions to the German population reference values (23.2\% for patients > 65 years and 50.6\% for female patients, indicated by dashed vertical lines), the two demographic categories show different patterns. Estimated patient shares for patients > 65 years center around substantially higher values with greater dispersion than the fictitious validation data demographic shares, which cluster below the population benchmark. In contrast, female patient distributions converge around the population reference for both estimated and validation data, though with markedly different variance structures.
+ 
+\subsection{Vignette Example}
+\label{app:A2}
+Vignettes such as the vignette example shown in figure \ref{fig:A2} were embedded in an online survey. An English translation of the survey is available at \url{https://survey.charite.de/main/?q=Radar_v4engl}.
+\ \\
+\captionsetup[figure]{width=15.0cm}
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{FigureA2_1.png}
+        \label{fig:FigureA2_1}
+    \end{subfigure}
+    \hspace{1em}
+    \begin{subfigure}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{FigureA2_2.png}
+        \label{fig:FigureA2_2}
+    \end{subfigure}
+    \caption{\textbf{Experimental Vignette.} \textbf{a, b}, Introduction to the eight decision scenarios subsequently presented to all surveyed physicians (\textbf{a}) and exemplary vignette (\textbf{b}).}
+    \label{fig:A2}
+\end{figure}
+
+\noindent The introduction shown in figure \ref{fig:A2}a aimed to ensure a uniform level of participant knowledge regarding training, validation and functioning of ML-based CDSS. Each vignette represents a separate decision scenario as illustrated in figure \ref{fig:A2}b. 
+
+\subsection{Estimations with Sample Restrictions}
+\label{app:res_est}
+A potential caveat regarding the effects resulting from estimating equation \eqref{eq:m1} in the main document for use intention is that they may be caused by differences in distributions of treatments $\Delta^{+1}_{\text{older}}$ and $\Delta^{-1}_{\text{older}}$. This imbalance in the full sample arises because the fictitious validation data are centered on German population demographics with 23.2\% of the German population being older than 65 years, whereas physicians estimate, on average, that 50.6\% of their patients are over 65 years old. Thus, the observed negative effect of underrepresentation of patients aged > 65 years, $\Delta^{+1}_{\text{older}}$, is potentially explained by the contrast between the physicians' estimates and the fictitious validation data sample, rather than by demographic mismatch itself. Given that use intention represents the primary behavioral outcome for policy implications, we reestimated equation \eqref{eq:m1} in the main document under two sample restrictions to assess this alternative explanation.
+
+To achieve the most symmetrical treatment distribution possible, the sample was restricted by cutoffs of physician estimates of patients > 65 years population shares $s_{\text{older},i}$. As depicted in figure \ref{fig:A3}, a cutoff at $s_{\text{older},i} \leq 30\%$ was chosen to ensure the best possible symmetry in the distribution of treatments given the minimum acceptable level of power, while the $s_{\text{older},i} \leq 33\%$ cutoff optimizes the next-best power level. Physicians with values of $s_{\text{older},i}$ greater than these cutoffs were excluded from the estimations.
+\ \\
+\captionsetup[figure]{width=8cm}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{FigureA3.png}
+    \caption{\textbf{Sample Symmetry vs. Power Trade-Off.} Distributions of physician estimates of patients > 65 years population shares $s_{\text{older},i}$ grouped by overrepresentation (lighter red, $d = +1$) and underrepresentation (darker red, $d = -1$). Empirical power estimations are based on the probability of detecting the effect size of patient < 65 years underrepresentation resulting from the estimation of equation \eqref{eq:m1} in the main document, $\Delta^{-1}_{\text{older}} = 1.53$, at $\alpha = 0.05$, given the empirically observed standard error from the reestimation of equation \eqref{eq:m1} at each cutoff possible. All calculations were conducted with R (version 4.3.3)\cite{r2024}.}
+    \label{fig:A3}
+\end{figure}
+
+As can be inferred from table \ref{tab:res_mod}, the results from both estimations show negative effects of underrepresentation of patients > 65 years, $\Delta^{-1}_{\text{older}}$, on CDSS use intentions. When ML validation data underrepresents patients > 65 years relative to physicians' estimated population shares, use intentions decrease by 0.75 percentage points ($P < 0.1$) at the $s_{\text{older},i} \leq 30\%$ cutoff and 0.90 percentage points ($P < 0.05$) at the $s_{\text{older},i} \leq 33\%$ cutoff per 1 percentage point mismatch. Likewise, overrepresentation of female patients reduces use intentions by 0.75 percentage points (p<0.1) at the $s_{\text{older},i} \leq 30\%$ cutoff and 0.86 percentage points (p<0.05) at the $s_{\text{older},i} \leq 33\%$ cutoff per 1 percentage point mismatch. 
+
+The consistency of underrepresentation effects of patients > 65 years $\Delta^{-1}_{\text{older}}$ across sample restrictions demonstrates that the observed negative impact on CDSS adoption represents physicians' systematic assessment of model generalizability to their patient populations rather than contrast effects arising from the asymmetric treatment distribution in the full sample. The persistence of female overrepresentation effects $\Delta^{+1}_{\text{female}}$ likewise confirms the robustness of the observed directional asymmetries. While effect sizes are attenuated compared to the main analysis — consistent with the treatment imbalance in the full sample amplifying the estimated effects through contrast — the directional patterns and statistical significance remain robust. 
+\ \\
+\captionsetup[table]{width=8.4cm}
+\begin{table}[H]
+\centering
+\caption{\textbf{Effects of Demographic Mismatch on CDSS Adoption with Sample Restrictions}}
+\label{tab:res_mod}
+\begin{threeparttable}
+\begin{tabular}{lcc}
+\toprule
+&Use Intention &Use Intention\\
+& \small{at $s_{older,i} \leq 30\% $} &\small{at $s_{older,i} \leq 33\% $} \\
+\midrule
+$\Delta^{+1}_{\text{older}}$  &1.12&1.11          \\
+                &(0.71)& (0.69)              \\
+                &&                           \\
+$\Delta^{-1}_{\text{older}}$ &$-0.75$*& $-0.90$**        \\
+                &(0.41)& (0.38)              \\
+                &&                            \\
+$\Delta^{+1}_{\text{female}}$  &$-0.75$*& $-0.86$** \\
+                &(0.45)& (0.37)             \\
+                &&                         \\
+$\Delta^{-1}_{\text{female}}$  &0.67& 0.68          \\
+                &(0.64)& (0.63)       \\
+\midrule
+Observations &200& 222\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft, para]
+\footnotesize
+Vignette and physician fixed effects (FE) regressions of CDSS adoption on demographic mismatch, $\Delta^d_g$, as according to equation \eqref{eq:m1} in section \ref{sec:methods}, with sample restrictions defined by $s_{\text{older},i} \leq 30\%$ and $s_{\text{older},i} \leq 33\%$ cutoffs. Raw coefficients, $\beta^d_g$, are shown for ordinary least squares linear estimates of relevance ratings and average marginal effects are shown for maximum likelihood logit estimates of stated use intentions. Fernández-Val and Weidner bias corrections were applied to raw estimates of stated use intentions, accounting for incidental parameters arising from FE logit models. HC1-type robust standard errors in parentheses. All estimations were conducted with R (version 4.3.3)\cite{r2024}.  $^{*}$ p $<$ 0.1, $^{**}$ p $<$ 0.05, $^{***}$ p $<$ 0.01.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+
+\subsection{Binary Estimation Results}
+\label{app:bin_est}
+Table \ref{tab:binary_model} presents results from the binary demographic mismatch specification as according to equation \eqref{eq:m2} in the main document. To test whether the direction of demographic mismatch influences physician evaluations independently of mismatch magnitude, any deviation from perfect demographic alignment is coded as unity in this specification.
+
+For overrepresentation of patients > 65 years, $\Delta^{+1}_{\text{older}}$, effects on both relevance ratings and use intention remained statistically insignificant (both $P > 0.05$). Similarly, underrepresentation of elderly patients, $\Delta^{-1}_{\text{older}}$, demonstrated no significant associations with either outcome measure (both $P > 0.05$). For gender representation, the binary presence of female patient overrepresentation, $\Delta^{+1}_{\text{female}}$, showed no statistically significant effects on relevance ratings or use intentions (both $P > 0.05$). Likewise, female patient underrepresentation, $\Delta^{-1}_{\text{female}}$, revealed no systematic associations with either outcome (both $P > 0.05$).
+\ \\
+\captionsetup[table]{width=7.45cm}
+\begin{table}[H]
+\centering
+\caption{\textbf{Effects of Binary Demographic Mismatch Measures on CDSS Adoption.}}
+\label{tab:binary_model}
+\begin{threeparttable}
+\begin{tabular}{lcc}
+\toprule
+ & Relevance & Use Intention\\
+\midrule
+$\Gamma^{+1}_{\text{older}}$  & -0.17  & 9.11         \\
+                & (0.360)       & (9.117)       \\
+                &               &               \\
+$\Gamma^{-1}_{\text{older}}$ & -0.51   & -1.49      \\
+                & (0.378)       & (10.058)       \\
+                &               &               \\
+$\Gamma^{+1}_{\text{female}}$  & -0.04 & -0.36\\
+                & (0.096)       & (3.243)       \\
+                &               &               \\
+$\Gamma^{-1}_{\text{female}}$  & 0.06  & 5.02         \\
+                & (0.148)       & (3.171)       \\
+\midrule
+Observations & 1,932 & 1,894\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft, para]
+\footnotesize
+Vignette and physician fixed effects (FE) regressions of CDSS adoption on binary demographic mismatch measures $\Gamma^d_g$ as according to equation \eqref{eq:m2} in section \ref{sec:methods}). Raw coefficients $\theta^d_g$ are shown for ordinary least squares linear estimates of relevance ratings and average marginal effects are shown for maximum likelihood logit estimates of stated use intentions. Fernández-Val and Weidner bias corrections were applied to raw estimates of stated use intentions, accounting for incidental parameters arising from FE logit models. HC1-type standard errors in parentheses. All estimations were conducted with R (version 4.3.3)\cite{r2024}. $^{*}$ p $<$ 0.1, $^{**}$ p $<$ 0.05, $^{***}$ p $<$ 0.01.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsection{Heterogeneities of Demographic Mismatch Effects}
+\label{app:heterogen}
+A two step estimation approach was employed to investigate systematic sources of treatment heterogeneity — i.e., whether the treatment effects $\hat{\beta^d_{g}}$ estimated by \eqref{eq:m1} in the main document vary systematically across physician characteristics. In the first step, physician-level treatment effects were estimated according to:
+\ \\
+\begin{equation}
+y_{iv} = \sum_{i=1}^N \sum_{(d,g) \in \mathcal{D}} \beta^d_{g,i} \cdot (\Delta^d_{g,iv} \cdot \mathbf{1}_i) + \gamma_v + \varepsilon_{iv}
+\label{eq:model_st1}
+\end{equation}
+\ \\
+\noindent where $\mathbf{1}_i$ is an indicator function allowing each physician $i$ to have an individual treatment effect $\beta^d_{g,i}$. These individual coefficients were regressed on observed physician characteristics in the second step. Correspondingly, effects $\alpha^d_{g,j}$ of $J$ physician characteristics $z_{ij}$ actually affecting treatment effect estimates $\hat{\beta}^d_{g,i}$ were determined by estimating
+\ \\
+\begin{equation}
+\hat{\beta}_{g,i}^d = \alpha_{g}^d + \sum_{j=1}^J\alpha_{g,j}^d \cdot z_{ij} + \nu_{i},
+\label{eq:model_st2}
+\end{equation}
+\ \\
+with an IID error $\nu_{i}$. 
+
+Figure \ref{fig:A4} presents results from the two-step estimation, demonstrating how physician characteristics relate to treatment effect variance. For underrepresentation of patients > 65 years, $\Delta^{-1}_{\text{older}}$, effects on relevance ratings and use intention remained stable across all evaluated physician characteristics: Male gender, professional experience, age, emergency care experience and notably patient demographic distribution estimates $s_{g,i}$, showed no significant associations with individual treatment effect variance (all $P > 0.05$). 
+\ \\
+
+\captionsetup[figure]{width=11.65cm}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{FigureA4.png}
+    \caption{\textbf{Two-Step Regressions of Treatment Effects.} \textbf{a-d}, Raw coefficients $\alpha_{g,j}^d$ of the second estimation step \eqref{eq:model_st2} evaluating the impact of physician characteristics $z_{ij}$ on the variation of physician-level effects of underrepresentation of patients > 65 years, $\Delta^{-1}_{older,i}$, (\textbf{a, b}) and overrepresentation of female patients, $\Delta^{+1}_{female,i}$, (\textbf{c, d}) obtained from the first regression step \eqref{eq:model_st2}, for relevance (\textbf{a, c}) and use intention (\textbf{b, d}). Physician-level average marginal effects were calculated from raw estimates as given by equation \eqref{eq:model_st1} and included as equation \eqref{eq:model_st2} outcomes. All estimations were conducted with R (version 4.3.3).\cite{r2024}. HC1-type robust standard errors in parentheses. $^{*}$ p $<$ 0.1, $^{**}$ p $<$ 0.05, $^{***}$ p $<$ 0.01.}
+\label{fig:A4}
+\end{figure}
+
+This pattern also held for use intention: the main effects of demographic mismatch for patients aged > 65 years did not vary significantly by any tested physician characteristic (all $P > 0.05$). For female patient overrepresentation, $\Delta^{+1}_{\text{female}}$, four out of five physician characteristics demonstrated no statistically significant associations with individual treatment effect magnitudes. Male gender had no effect (both, relevance ratings and use intention: $P > 0.05$), indicating that male and female physicians' treatment effects did not differ. Age, professional experience, and emergency care experience likewise revealed no systematic associations (all $P > 0.05$). However, physicians' estimates of female patient prevalence ($s_{\text{female},i}$) exhibited a significant negative association with treatment effects on relevance ratings ($\beta = -0.03$, SE = 0.004, $P < 0.001$). Physicians who estimated higher proportions of female patients in the population displayed smaller negative responses to their overrepresentation in validation data. This relationship was specific to relevance judgments and did not extend to use intentions ($P > 0.05$).
+\end{document}
